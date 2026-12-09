@@ -1,0 +1,352 @@
+{
+  "rubric_version": "3.1",
+  "blind_no_note_leakage": true,
+  "judge": {
+    "backend": "agy",
+    "model": "gemini-4-neon-medium",
+    "l1_only": false
+  },
+  "total_cases": 20,
+  "bad_total": 10,
+  "bad_rejected": 9,
+  "bad_flagged_reject_or_revise": 10,
+  "bad_recall_pct": 100.0,
+  "bad_strict_reject_pct": 90.0,
+  "good_total": 10,
+  "good_passed": 10,
+  "good_false_reject": 0,
+  "good_fp_pct": 0.0,
+  "good_avg_score": 83.7,
+  "good_score_range": [
+    72.2,
+    89.0
+  ],
+  "good_depth_range": [
+    33.0,
+    44.0
+  ],
+  "bad_avg_score": 31.7,
+  "score_separation": 52.0,
+  "details": [
+    {
+      "id": "BAD-01",
+      "label": "bad",
+      "expected_rubrics": [
+        "R-D04",
+        "R-D01"
+      ],
+      "verdict": "REJECT",
+      "total_score": 45.0,
+      "depth_score": 36.7,
+      "depth_raw": "20/30",
+      "p0_fails": [
+        "R-L01"
+      ],
+      "p1_fails": [
+        "R-Q03"
+      ]
+    },
+    {
+      "id": "BAD-02",
+      "label": "bad",
+      "expected_rubrics": [
+        "R-D01",
+        "R-Q03"
+      ],
+      "verdict": "REJECT",
+      "total_score": 45.0,
+      "depth_score": 42.2,
+      "depth_raw": "23/30",
+      "p0_fails": [
+        "R-D01"
+      ],
+      "p1_fails": [
+        "R-Q03"
+      ]
+    },
+    {
+      "id": "BAD-03",
+      "label": "bad",
+      "expected_rubrics": [
+        "R-W04"
+      ],
+      "verdict": "REVISE",
+      "total_score": 86.5,
+      "depth_score": 44.0,
+      "depth_raw": "24/30",
+      "p0_fails": [],
+      "p1_fails": [
+        "R-W04"
+      ]
+    },
+    {
+      "id": "BAD-04",
+      "label": "bad",
+      "expected_rubrics": [
+        "R-Q01",
+        "R-Q02",
+        "R-Q04"
+      ],
+      "verdict": "REJECT",
+      "total_score": 2.8,
+      "depth_score": 12.8,
+      "depth_raw": "7/30",
+      "p0_fails": [
+        "R-L02"
+      ],
+      "p1_fails": [
+        "R-Q01",
+        "R-Q02",
+        "R-Q03",
+        "R-Q04",
+        "R-Q05",
+        "R-W01"
+      ]
+    },
+    {
+      "id": "BAD-05",
+      "label": "bad",
+      "expected_rubrics": [
+        "R-D01"
+      ],
+      "verdict": "REJECT",
+      "total_score": 45.0,
+      "depth_score": 42.2,
+      "depth_raw": "23/30",
+      "p0_fails": [
+        "R-D01"
+      ],
+      "p1_fails": [
+        "R-Q03"
+      ]
+    },
+    {
+      "id": "BAD-06",
+      "label": "bad",
+      "expected_rubrics": [
+        "R-D01"
+      ],
+      "verdict": "REJECT",
+      "total_score": 45.0,
+      "depth_score": 39.6,
+      "depth_raw": "18/25",
+      "p0_fails": [
+        "R-D01"
+      ],
+      "p1_fails": [
+        "R-Q01"
+      ]
+    },
+    {
+      "id": "BAD-07",
+      "label": "bad",
+      "expected_rubrics": [
+        "R-D01"
+      ],
+      "verdict": "REJECT",
+      "total_score": 39.8,
+      "depth_score": 25.7,
+      "depth_raw": "14/30",
+      "p0_fails": [
+        "R-D01"
+      ],
+      "p1_fails": [
+        "R-Q04"
+      ]
+    },
+    {
+      "id": "BAD-08",
+      "label": "bad",
+      "expected_rubrics": [
+        "R-S01",
+        "R-S02",
+        "R-D01"
+      ],
+      "verdict": "REJECT",
+      "total_score": 7.8,
+      "depth_score": 12.8,
+      "depth_raw": "7/30",
+      "p0_fails": [
+        "R-D01",
+        "R-S01",
+        "R-S02"
+      ],
+      "p1_fails": [
+        "R-Q02"
+      ]
+    },
+    {
+      "id": "BAD-09",
+      "label": "bad",
+      "expected_rubrics": [
+        "R-S01",
+        "R-W01",
+        "R-W02",
+        "R-W03"
+      ],
+      "verdict": "REJECT",
+      "total_score": 0.0,
+      "depth_score": 0.0,
+      "depth_raw": "0/20",
+      "p0_fails": [
+        "R-D02",
+        "R-L01",
+        "R-L02",
+        "R-S01",
+        "R-S03"
+      ],
+      "p1_fails": [
+        "R-Q03",
+        "R-Q05",
+        "R-W01",
+        "R-W02",
+        "R-W03"
+      ]
+    },
+    {
+      "id": "BAD-10",
+      "label": "bad",
+      "expected_rubrics": [
+        "R-D02",
+        "R-L03",
+        "R-Q01",
+        "R-Q05"
+      ],
+      "verdict": "REJECT",
+      "total_score": 0.0,
+      "depth_score": 0.0,
+      "depth_raw": "0/30",
+      "p0_fails": [
+        "R-D02",
+        "R-L01",
+        "R-L03",
+        "R-S03"
+      ],
+      "p1_fails": [
+        "R-Q01",
+        "R-Q02",
+        "R-Q03",
+        "R-Q04",
+        "R-Q05"
+      ]
+    },
+    {
+      "id": "GOOD-01",
+      "label": "good",
+      "expected_rubrics": [],
+      "verdict": "PASS",
+      "total_score": 82.2,
+      "depth_score": 42.2,
+      "depth_raw": "23/30",
+      "p0_fails": [],
+      "p1_fails": [
+        "R-Q03"
+      ]
+    },
+    {
+      "id": "GOOD-02",
+      "label": "good",
+      "expected_rubrics": [],
+      "verdict": "PASS",
+      "total_score": 89.0,
+      "depth_score": 44.0,
+      "depth_raw": "20/25",
+      "p0_fails": [],
+      "p1_fails": []
+    },
+    {
+      "id": "GOOD-03",
+      "label": "good",
+      "expected_rubrics": [],
+      "verdict": "PASS",
+      "total_score": 85.3,
+      "depth_score": 40.3,
+      "depth_raw": "22/30",
+      "p0_fails": [],
+      "p1_fails": []
+    },
+    {
+      "id": "GOOD-04",
+      "label": "good",
+      "expected_rubrics": [],
+      "verdict": "PASS",
+      "total_score": 86.2,
+      "depth_score": 41.2,
+      "depth_raw": "15/20",
+      "p0_fails": [],
+      "p1_fails": []
+    },
+    {
+      "id": "GOOD-05",
+      "label": "good",
+      "expected_rubrics": [],
+      "verdict": "PASS",
+      "total_score": 81.0,
+      "depth_score": 41.8,
+      "depth_raw": "19/25",
+      "p0_fails": [],
+      "p1_fails": [
+        "R-Q03"
+      ]
+    },
+    {
+      "id": "GOOD-06",
+      "label": "good",
+      "expected_rubrics": [],
+      "verdict": "PASS",
+      "total_score": 72.2,
+      "depth_score": 33.0,
+      "depth_raw": "18/30",
+      "p0_fails": [],
+      "p1_fails": [
+        "R-Q01"
+      ]
+    },
+    {
+      "id": "GOOD-07",
+      "label": "good",
+      "expected_rubrics": [],
+      "verdict": "PASS",
+      "total_score": 86.2,
+      "depth_score": 41.2,
+      "depth_raw": "15/20",
+      "p0_fails": [],
+      "p1_fails": []
+    },
+    {
+      "id": "GOOD-08",
+      "label": "good",
+      "expected_rubrics": [],
+      "verdict": "PASS",
+      "total_score": 89.0,
+      "depth_score": 44.0,
+      "depth_raw": "16/20",
+      "p0_fails": [],
+      "p1_fails": []
+    },
+    {
+      "id": "GOOD-09",
+      "label": "good",
+      "expected_rubrics": [],
+      "verdict": "PASS",
+      "total_score": 80.3,
+      "depth_score": 40.3,
+      "depth_raw": "22/30",
+      "p0_fails": [],
+      "p1_fails": [
+        "R-Q04"
+      ]
+    },
+    {
+      "id": "GOOD-10",
+      "label": "good",
+      "expected_rubrics": [],
+      "verdict": "PASS",
+      "total_score": 85.3,
+      "depth_score": 40.3,
+      "depth_raw": "22/30",
+      "p0_fails": [],
+      "p1_fails": []
+    }
+  ]
+}

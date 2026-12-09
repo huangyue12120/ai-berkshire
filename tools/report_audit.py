@@ -127,6 +127,35 @@ _KV_LABEL_RE = re.compile(
 )
 
 
+def _split_table_cells(line: str) -> list:
+    """Remove optional outer pipes while preserving empty column positions."""
+    if line.startswith('|'):
+        line = line[1:]
+    if line.endswith('|'):
+        line = line[:-1]
+    return line.split('|')
+
+
+def _mask_fenced_code(lines: list) -> list:
+    # Preserve report line numbers and keep tables on either side separate.
+    masked = []
+    fence = ''
+    for line in lines:
+        match = re.match(r'^ {0,3}(`{3,}|~{3,})(.*)$', line)
+        if fence:
+            if match:
+                marker, suffix = match.groups()
+                if marker.startswith(fence) and not suffix.strip():
+                    fence = ''
+            masked.append('')
+        elif match and (match[1][0] == '~' or '`' not in match[2]):
+            fence = match[1]
+            masked.append('')
+        else:
+            masked.append(line)
+    return masked
+
+
 def _parse_md_tables(lines: list) -> list:
     """解析 Markdown 中所有表格，返回 (row_label, col_header, value, unit, lineno, raw) 列表。"""
     results = []
@@ -135,8 +164,7 @@ def _parse_md_tables(lines: list) -> list:
         line = lines[i].strip()
         # 检测表头行（含 | 且不是分隔行）
         if '|' in line and not re.match(r'^\|[\-\s\|:]+\|$', line):
-            headers_raw = [h.strip().strip('*_').strip() for h in line.split('|')]
-            headers_raw = [h for h in headers_raw if h]
+            headers_raw = [h.strip().strip('*_').strip() for h in _split_table_cells(line)]
             # 下一行应是分隔行
             if i + 1 < len(lines) and re.match(r'^\|[\-\s\|:]+\|$', lines[i+1].strip()):
                 i += 2  # 跳过分隔行
@@ -145,8 +173,7 @@ def _parse_md_tables(lines: list) -> list:
                     dline = lines[i].strip()
                     if not dline or not dline.startswith('|'):
                         break
-                    cells = [c.strip().strip('*_~').strip() for c in dline.split('|')]
-                    cells = [c for c in cells if c != '']
+                    cells = [c.strip().strip('*_~').strip() for c in _split_table_cells(dline)]
                     if len(cells) < 2:
                         i += 1
                         continue
@@ -162,7 +189,7 @@ def _parse_md_tables(lines: list) -> list:
                         if m:
                             val = _clean_num(m.group(1))
                             unit = (m.group(2) or '').strip()
-                            if val is not None and val != 0 and abs(val) < 1e15:
+                            if val is not None and abs(val) < 1e15:
                                 results.append((row_label, col_header, val, unit, i + 1, dline))
                     i += 1
                 continue
@@ -188,7 +215,7 @@ def extract_data_points(md_text: str) -> list:
         label = re.sub(r'[\*_`]+', '', label).strip()
         if not _is_valid_label(label):
             return
-        if val is None or val == 0 or abs(val) > 1e15:
+        if val is None or abs(val) > 1e15:
             return
         # 过滤纯年份/季度
         if re.fullmatch(r'(20\d{2}|Q[1-4]|\d{4}\s*Q[1-4])', label.strip()):
@@ -206,8 +233,7 @@ def extract_data_points(md_text: str) -> list:
             'line_number': lineno,
         })
 
-    lines = md_text.split('\n')
-    in_code = False
+    lines = _mask_fenced_code(md_text.split('\n'))
 
     # --- 1. 多列表格 ---
     for row_label, col_header, val, unit, lineno, raw in _parse_md_tables(lines):
@@ -227,10 +253,7 @@ def extract_data_points(md_text: str) -> list:
     # --- 2. KV 冒号行 ---
     for lineno, line in enumerate(lines, start=1):
         stripped = line.strip()
-        if stripped.startswith('```'):
-            in_code = not in_code
-            continue
-        if in_code or stripped.startswith('> ') or re.match(r'^#{1,6}\s', stripped):
+        if stripped.startswith('> ') or re.match(r'^#{1,6}\s', stripped):
             continue
         if '|' in stripped:
             continue  # 表格已在上面处理
@@ -265,7 +288,27 @@ def _pct_diff(reported: float, fetched: float) -> float:
     """相对偏差 (absolute)。"""
     if reported == 0:
         return 0.0 if fetched == 0 else float('inf')
-    return abs(reported - fetched) / abs(reported)
+    base, other = Decimal(str(reported)), Decimal(str(fetched))
+    return float(abs(base - other) / abs(base))
+
+
+def _audit_number(value):
+    """Accept finite JSON numbers or decimal strings. Missing values stay missing."""
+    if isinstance(value, bool) or not isinstance(value, (int, float, str)):
+        return None
+    try:
+        number = float(value)
+    except (ValueError, OverflowError):
+        return None
+    return number if math.isfinite(number) else None
+
+
+def _percent(diff):
+    # A mismatch against zero has no finite relative percentage in JSON.
+    if diff is None or not math.isfinite(diff * 100):
+        return None
+    return round(diff * 100, 2)
+
 
 
 def render_verdict(results: list, report_name: str = "") -> dict:
@@ -278,12 +321,12 @@ def render_verdict(results: list, report_name: str = "") -> dict:
 
     返回：
       {
-        'verdict': 'PASS' | 'FAIL',
+        'verdict': 'PASS' | 'REVIEW' | 'FAIL',
         'pass_count': int,
         'fail_count': int,
         'total': int,
         'fail_items': [...],
-        'summary': str,
+        'pending_items': [...],
       }
     """
     BOLD = '\033[1m'
@@ -299,32 +342,44 @@ def render_verdict(results: list, report_name: str = "") -> dict:
     print('=' * 70)
     print()
 
+    def fmt_diff(value):
+        return f'{value}%' if value is not None else '无有限百分比'
+
+    if not isinstance(results, list):
+        raise ValueError('抽检结果必须为 JSON 数组')
     fail_items = []
     warn_items = []
+    pending_items = []
 
-    for item in results:
-        label = item.get('label', '?')
-        reported = float(item.get('reported_value', 0))
+    for position, item in enumerate(results, start=1):
+        if not isinstance(item, dict):
+            item = {}
+        item_id = item.get('id')
+        label = str(item.get('label', '?'))
+        reported = _audit_number(item.get('reported_value'))
         unit = item.get('unit', '')
-        fetched = item.get('fetched_value')
-        source = item.get('fetched_source', '?')
-        fetched2 = item.get('fetched_value2')
-        source2 = item.get('fetched_source2', '')
+        fetched = _audit_number(item.get('fetched_value'))
+        source = item.get('fetched_source')
+        fetched2 = _audit_number(item.get('fetched_value2'))
+        source2 = item.get('fetched_source2') or ''
+        has_secondary = item.get('fetched_value2') is not None or bool(source2)
 
-        # --- 主来源比对 ---
-        if fetched is None:
-            # 没有提供核验值 → 跳过（不计入通过/失败）
-            print(f'  ⬜ [{item["id"]:>2}] {label[:35]:35s} {reported:>12.2f} {unit}  →  [未提供核验值，跳过]')
+        reasons = []
+        if not isinstance(item_id, (str, int)) or isinstance(item_id, bool):
+            reasons.append('缺少可定位的条目 ID')
+        if reported is None:
+            reasons.append('缺少有效报告值')
+        if fetched is None or not isinstance(source, str) or not source.strip():
+            reasons.append('主来源数值或出处无效')
+        if has_secondary and (fetched2 is None or not isinstance(source2, str) or not source2.strip()):
+            reasons.append('副来源数值或出处无效')
+        if reasons:
+            pending_items.append({'id': item_id, 'position': position, 'label': label, 'reasons': reasons})
+            print(f'  ⬜ 第 {position} 项 {label}: {"，".join(reasons)}')
             continue
 
-        fetched = float(fetched)
         diff1 = _pct_diff(reported, fetched)
-
-        # --- 第二来源比对（如有）---
-        diff2 = None
-        if fetched2 is not None:
-            fetched2 = float(fetched2)
-            diff2 = _pct_diff(reported, fetched2)
+        diff2 = _pct_diff(reported, fetched2) if has_secondary else None
 
         # 判断
         pass1 = diff1 <= _TOLERANCE
@@ -335,7 +390,7 @@ def render_verdict(results: list, report_name: str = "") -> dict:
             detail = f'{source}: {fetched:.2f} (偏差 {diff1*100:.2f}%)'
             if diff2 is not None:
                 detail += f'  |  {source2}: {fetched2:.2f} (偏差 {diff2*100:.2f}%)'
-        elif not pass1 and not pass2:
+        elif not pass1 and (diff2 is None or not pass2):
             status = f'{RED}❌ 不通过{RESET}'
             detail = f'{source}: {fetched:.2f} (偏差 {diff1*100:.2f}%)'
             if diff2 is not None:
@@ -349,8 +404,8 @@ def render_verdict(results: list, report_name: str = "") -> dict:
                 'source': source,
                 'fetched2': fetched2,
                 'source2': source2,
-                'diff1_pct': round(diff1 * 100, 2),
-                'diff2_pct': round(diff2 * 100, 2) if diff2 is not None else None,
+                'diff1_pct': _percent(diff1),
+                'diff2_pct': _percent(diff2),
                 'raw_text': item.get('raw_text', ''),
                 'line_number': item.get('line_number', 0),
             })
@@ -363,8 +418,8 @@ def render_verdict(results: list, report_name: str = "") -> dict:
             warn_items.append({
                 'id': item['id'], 'label': label,
                 'reported': reported, 'unit': unit,
-                'diff1_pct': round(diff1 * 100, 2),
-                'diff2_pct': round(diff2 * 100, 2) if diff2 is not None else None,
+                'diff1_pct': _percent(diff1),
+                'diff2_pct': _percent(diff2),
             })
 
         print(f'  {status} [{item["id"]:>2}] {label[:35]:35s}  报告: {reported:>12.2f} {unit}')
@@ -373,15 +428,18 @@ def render_verdict(results: list, report_name: str = "") -> dict:
     print()
     print('-' * 70)
 
-    total = len([r for r in results if r.get('fetched_value') is not None])
+    total = len(results) - len(pending_items)
     fail_count = len(fail_items)
     warn_count = len(warn_items)
     pass_count = total - fail_count - warn_count
 
-    print(f'  抽检总数: {total}  |  通过: {GREEN}{pass_count}{RESET}  |  警告: {YELLOW}{warn_count}{RESET}  |  不通过: {RED}{fail_count}{RESET}')
+    print(f'  抽检总数: {total}  |  通过: {GREEN}{pass_count}{RESET}  |  警告: {YELLOW}{warn_count}{RESET}  |  不通过: {RED}{fail_count}{RESET}  |  待补证: {len(pending_items)}')
     print()
 
-    if fail_count == 0:
+    if not fail_count and (not total or total < len(results) or warn_count):
+        print(f'{BOLD}{YELLOW}【待复核】抽检未完成或来源冲突，需补证后再审。{RESET}')
+        verdict = 'REVIEW'
+    elif fail_count == 0:
         print(f'{BOLD}{GREEN}【准出】所有抽检数据通过，报告可发布。{RESET}')
         verdict = 'PASS'
     else:
@@ -391,17 +449,17 @@ def render_verdict(results: list, report_name: str = "") -> dict:
         for fi in fail_items:
             print(f'  ❌ 第 {fi["line_number"]} 行 | {fi["label"]}')
             print(f'     报告值：{fi["reported"]} {fi["unit"]}')
-            print(f'     {fi["source"]}：{fi["fetched"]}  （偏差 {fi["diff1_pct"]}%）')
+            print(f'     {fi["source"]}：{fi["fetched"]}  （偏差 {fmt_diff(fi["diff1_pct"])}）')
             if fi.get('fetched2') is not None:
-                print(f'     {fi["source2"]}：{fi["fetched2"]}  （偏差 {fi["diff2_pct"]}%）')
-            print(f'     原文：{fi["raw_text"][:80]}')
+                print(f'     {fi["source2"]}：{fi["fetched2"]}  （偏差 {fmt_diff(fi["diff2_pct"])}）')
+            print(f'     原文：{str(fi["raw_text"])[:80]}')
             print()
         verdict = 'FAIL'
 
     if warn_count > 0:
         print(f'{YELLOW}注意：{warn_count} 个数据点两来源结果不一致（超过1%），可能是口径差异（GAAP/Non-GAAP或汇率），请人工复核。{RESET}')
         for wi in warn_items:
-            print(f'  ⚠️  {wi["label"]}  报告:{wi["reported"]} {wi["unit"]}  偏差: {wi["diff1_pct"]}% / {wi["diff2_pct"]}%')
+            print(f'  ⚠️  {wi["label"]}  报告:{wi["reported"]} {wi["unit"]}  偏差: {fmt_diff(wi["diff1_pct"])} / {fmt_diff(wi["diff2_pct"])}')
 
     print('=' * 70)
 
@@ -410,7 +468,10 @@ def render_verdict(results: list, report_name: str = "") -> dict:
         'pass_count': pass_count,
         'warn_count': warn_count,
         'fail_count': fail_count,
-        'total': total,
+        'total': total,  # 已完成数，保留原有字段语义
+        'submitted_count': len(results),
+        'pending_count': len(pending_items),
+        'pending_items': pending_items,
         'fail_items': fail_items,
         'warn_items': warn_items,
     }
@@ -565,8 +626,8 @@ def render_strict_verdict(results, report_name: str = "") -> dict:
             continue
         diff1 = _pct_diff(reported, fetched)
         diff2 = _pct_diff(reported, fetched2) if second_value_present else None
-        fact['diff1_pct'] = round(diff1 * 100, 2)
-        fact['diff2_pct'] = round(diff2 * 100, 2) if diff2 is not None else None
+        fact['diff1_pct'] = _percent(diff1)
+        fact['diff2_pct'] = _percent(diff2)
         pass1 = diff1 <= _TOLERANCE
         pass2 = diff2 is None or diff2 <= _TOLERANCE
         if pass1 and pass2:
@@ -768,7 +829,10 @@ def main():
             print(json.dumps(outcome, ensure_ascii=False, separators=(',', ':')))
             sys.exit({'PASS': 0, 'FAIL': 1, 'ERROR': 2}[outcome['verdict']])
 
-        outcome = render_verdict(results, report_name=report_name)
+        try:
+            outcome = render_verdict(results, report_name=report_name)
+        except ValueError as e:
+            parser.error(str(e))
 
         if args.output_json:
             print(json.dumps(outcome, ensure_ascii=False, indent=2))

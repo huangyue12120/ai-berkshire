@@ -247,6 +247,7 @@ AI Berkshire 确保：**同样的输入 → 结构一致、深度一致的输出
 | [`/dyp-ask`](skills/dyp-ask.md) | 段永平问答 | 以段永平的方式思考任何问题——商业、投资、人生 |
 | [`/financial-data`](skills/financial-data.md) | 财务数据获取与交叉验证规范 | 确保关键数据来自2个独立来源，误差>1%告警 |
 | [`/wechat-article`](skills/wechat-article.md) | 微信公众号文章 | 作者、编辑、读者三Agent协作，产出可发布文章 |
+| [`/eval-bench`](skills/eval-bench.md) | 自动化评测与模型打分 | 26 条 Rubric 去劣质检、双轨 Benchmark 跑分与双盲对比（详见 [evals/README.md](evals/README.md)） |
 
 ### 🔗 搭配 Claude Code 内置的 /deep-research
 
@@ -735,6 +736,13 @@ REM 可选：安装 Codex slash prompts
 | **精确计算器** | `calc` | 任意财务表达式精确计算，替代LLM心算 |
 
 **设计原则**：所有计算使用 Python `decimal.Decimal`（精确十进制），非 `float`（浮点近似）。`0.1 + 0.2 = 0.3` 在金融场景中不允许失败。
+
+### 自动化评测体系（`evals/`）
+
+用 [`/eval-bench`](skills/eval-bench.md) 或 `python3 evals/run_eval.py` 对任意研报与任意「模型 + Harness」组合打分：
+
+- **去劣优先 + 深度拉分**：L1 确定性红线 + L2 3 组并行大模型裁判（带原文引用核验防幻觉与跨家族多裁判面板），10 条 P0 红线一票封顶、10 条 P1 基础分（45 分）+ 6 条 S 级 0–5 锚定深度分（55 分），详情见 [评测体系说明](evals/README.md) 与 [评测体系深度报告](evals/EVAL_REPORT-20261206.md)
+- **双轨基准与榜单**：6 道去剧透防记忆污染闭卷陷阱题 + 4 道真实联网端到端实战题，超时与研报硬伤严格分列，支持位置互换双盲对比，实测记录见 [评测榜单](evals/LEADERBOARD.md)
 
 ---
 
