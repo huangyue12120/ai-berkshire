@@ -1,4 +1,4 @@
-English | [中文](README.md) | [日本語](README_JA.md)
+English | [中文](README.md) | [日本語](README_JA.md) | [Italiano](README_IT.md)
 
 [![GitHub Trending](https://trendshift.io/api/badge/repositories/63696)](https://trendshift.io/repositories/63696)
 
@@ -8,9 +8,13 @@ English | [中文](README.md) | [日本語](README_JA.md)
 >
 > Redefining the depth and efficiency of investment research with AI.
 
-**AI Berkshire** is a collection of investment research skills compatible with both Claude Code and Codex. It systematizes the methodologies of four value investing masters — Buffett, Munger, Duan Yongping, and Li Lu — and delivers professional-grade research through AI Agents.
+> 📖 **Reading site:** [xbtlin.github.io/ai-berkshire](https://xbtlin.github.io/ai-berkshire/) — all finished reports (in Chinese), organized by company, topic and date; works well on desktop and mobile.
 
-One person + Claude Code / Codex = an entire investment research team.
+**AI Berkshire** is a collection of investment research skills you can use with Claude Code, Codex, and WorkBuddy. It systematizes the methodologies of four value investing masters — Buffett, Munger, Duan Yongping, and Li Lu — and delivers professional-grade research through AI Agents.
+
+One person + an AI agent = an entire investment research team.
+
+> 🎓 **Interactive financial-statement course: [Financial Academy — Understand a Company](apps/financial-academy/)**. A Chinese-language course with 12 chapters, 72 concepts, 48 chapter exercises and a 24-question final, plus interactive labs, mistake review and graduation gates. Source code, question bank and local setup instructions are included.
 
 [Track Record](#real-track-record) · [Why Not Just Ask AI?](#why-cant-you-just-ask-ai-directly) · [Skills](#skills-overview-20-skills) · [Quick Start](#quick-start) · [Reports](#live-research-reports) · [Design Philosophy](#design-philosophy)
 
@@ -210,9 +214,39 @@ Ask AI directly, and you have one context window. Four parallel Agents means 4×
 | [`/financial-data`](skills/financial-data.md) | Financial data retrieval & cross-validation | Ensure key data comes from 2+ independent sources; alerts on >1% deviation |
 | [`/wechat-article`](skills/wechat-article.md) | WeChat article workflow | Author, editor, and reader Agents collaborate to produce a publishable article |
 
+### 🧭 Chaining Skills by Scenario
+
+If you're not sure which skill to start with, run them left to right as shown below. Stop as soon as an earlier step says the company isn't worth more work; you don't need to run the full chain.
+
+| Scenario | Recommended order |
+|------|------|
+| Learn an industry from scratch | `/industry-research` → `/industry-funnel` → `/investment-checklist` on the shortlist |
+| Find supply-chain bottlenecks in a megatrend | `/bottleneck-hunter` → `/investment-checklist` → `/investment-research` |
+| Quickly rule out companies from a list | `/quality-screen` → `/investment-checklist` |
+| Dig into one stock you already have in mind | `/investment-checklist` (10-minute triage) → `/investment-research` or `/investment-team` → `/management-deep-dive` if needed |
+| Private company | `/private-company-research` |
+| Before buying | `/thesis-tracker {company} 建立论文` to write down core assumptions and red lines |
+| A holding reports earnings | `/earnings-review` → `/thesis-tracker {company} 季度检查` |
+| A holding makes a big price move | `/news-pulse` → `/thesis-tracker` if it looks like a fundamental event |
+| Compare two versions of a thesis | `/thesis-drift` |
+| Quarterly portfolio review | `/portfolio-review` (holdings without a thesis are flagged as "thesis to be written") |
+
 ---
 
 ## Quick Start
+
+> [!IMPORTANT]
+> **`cd` into the repository root before starting Claude Code / Codex.** Skills call the validation scripts under `tools/` and write to `reports/`, both relative to the repository root. Running from another directory causes "script not found" errors. Install with the scripts below rather than letting the AI guess the install location.
+
+### Ask Your Agent to Install the Skills
+
+Open WorkBuddy and send the agent the repository's GitHub URL with a request to install its skills. You can copy this prompt.
+
+```text
+Please install the skills from the https://github.com/xbtlin/ai-berkshire repository.
+```
+
+You can try the same approach in other agent harnesses that support skills. The maintainer hasn't tested them yet.
 
 ### Cost & Model Selection
 
@@ -364,6 +398,11 @@ If you install Codex slash prompts, restart Codex and search for them in the `/`
 ```text
 /prompts:investment-research Tencent
 ```
+
+> [!NOTE]
+> **Network access**: the research skills need the web for current prices and filings. Claude Code users should add `WebSearch` to `permissions.allow` (or tick it via `/permissions`). Codex users who see "external network restricted" should enable network access and web search in Codex's sandbox/approval settings. Without network access the model can only answer from training data, which stops at its training cutoff.
+>
+> **Other clients**: apart from Claude Code, Codex and WorkBuddy, the maintainer hasn't tested other clients. `codex-skills/*/SKILL.md` uses the generic SKILL.md format and can be imported directly into OpenCode, GitHub Copilot CLI and similar clients. Clients without team-orchestration APIs run each role as an independent parallel subtask. The main repository does not maintain install scripts for third-party clients.
 
 ---
 
@@ -709,3 +748,4 @@ If this project has been helpful to you, please give it a Star!
     <img alt="Star History Chart" src="assets/star-history.svg">
   </picture>
 </a>
+

@@ -1,0 +1,26 @@
+{
+  "version": "3.1",
+  "default_profile": "deep-research",
+  "profiles": {
+    "deep-research": {
+      "label": "深度个股/专题研究",
+      "min_chars": 800,
+      "detect_keywords": ["research", "深度研究", "投资研究", "十年后", "最差情景", "价值重估"]
+    },
+    "earnings": {
+      "label": "财报精读",
+      "min_chars": 700,
+      "detect_keywords": ["earnings", "财报", "季报", "年报", "Q1", "Q2", "Q3", "Q4"]
+    },
+    "checklist": {
+      "label": "买入前 Checklist",
+      "min_chars": 700,
+      "detect_keywords": ["checklist", "Checklist", "六关", "筛选"]
+    },
+    "wechat": {
+      "label": "公众号公开发表稿",
+      "min_chars": 500,
+      "detect_keywords": ["公众号", "wechat", "复利炼丹炉"]
+    }
+  }
+}

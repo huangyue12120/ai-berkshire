@@ -23,9 +23,10 @@
       --output ../reports/拼多多/段永平雪球发言-PDD相关.md
 
   # 其他用户 + 其他关键词
-  python3 xueqiu_scraper.py --user-id 6784593966 --keywords 茅台 --output /tmp/out.md
+  python3 xueqiu_scraper.py --user-id 6784593966 --keywords 茅台 --output "{临时文件完整路径}"
 
-登录态缓存默认 /tmp/xueqiu_state.json，可用 --state-path 覆盖。
+登录态缓存和默认原始 JSON 使用系统临时目录（tempfile.gettempdir()）。
+可用 --state-path 和 --raw-json 覆盖；--output 示例需替换为实际完整路径。
 """
 
 import argparse
@@ -34,6 +35,7 @@ import json
 import os
 import random
 import re
+import tempfile
 from datetime import datetime
 from pathlib import Path
 from playwright.async_api import async_playwright
@@ -117,6 +119,7 @@ async def interactive_login(pw, state_path, user_id):
         print("        未设 XQ_PHONE/XQ_PASSWORD，请在浏览器中手动扫码或输入登录信息")
     browser = await pw.chromium.launch(
         headless=False,
+        channel=os.environ.get('XQ_BROWSER_CHANNEL', 'chrome') or None,
         args=['--disable-blink-features=AutomationControlled'],
     )
     context = await browser.new_context(
@@ -128,7 +131,12 @@ async def interactive_login(pw, state_path, user_id):
         "Object.defineProperty(navigator,'webdriver',{get:()=>undefined})"
     )
     page = await context.new_page()
-    await page.goto('https://xueqiu.com/', wait_until='domcontentloaded')
+    for _att in range(3):
+        try:
+            await page.goto('https://xueqiu.com/', wait_until='domcontentloaded', timeout=60000)
+            break
+        except Exception as _e:
+            print(f"  首页加载慢/超时(第{_att+1}次，忽略，可手动在窗口里打开雪球并登录): {_e}")
     print(">>> 请在浏览器内完成登录；脚本每 5s 轮询，检测成功自动继续（最长 10 分钟）")
     ok = False
     for i in range(120):
@@ -156,6 +164,7 @@ async def load_with_state(pw, state_path, user_id):
         return None
     browser = await pw.chromium.launch(
         headless=True,
+        channel=os.environ.get('XQ_BROWSER_CHANNEL', 'chrome') or None,
         args=['--no-sandbox', '--disable-blink-features=AutomationControlled'],
     )
     context = await browser.new_context(
@@ -191,7 +200,7 @@ async def load_with_state(pw, state_path, user_id):
     return None
 
 
-async def fetch_all_timeline(page, user_id, keywords, progress_path, dump_all_path=''):
+async def fetch_all_timeline(page, user_id, keywords, progress_path, dump_all_path='', max_pages=0):
     collected = {}
     # all_posts：保存该用户所有原发言（不按关键词过滤），供离线多主题分析
     all_posts = {}
@@ -211,6 +220,9 @@ async def fetch_all_timeline(page, user_id, keywords, progress_path, dump_all_pa
         print(f"  第1页失败: {data}")
         return collected
     max_page = data.get('maxPage', 600)
+    if max_pages and max_pages > 0:
+        max_page = min(max_page, max_pages)
+        print(f"  （--max-pages={max_pages}，只爬最新 {max_page} 页）")
     total = data.get('total', '?')
     print(f"  用户ID: {user_id} | 总帖子数: {total} | 总页数: {max_page}")
 
@@ -356,10 +368,13 @@ def parse_args():
                     help='关键词列表，逗号分隔。例：拼多多,PDD,黄峥,Temu')
     ap.add_argument('--output', type=str, default='', help='markdown 输出路径')
     ap.add_argument('--raw-json', type=str, default='', help='（可选）命中条目原始 JSON 输出路径')
-    ap.add_argument('--state-path', type=str, default='/tmp/xueqiu_state.json',
-                    help='登录态缓存文件（默认 /tmp/xueqiu_state.json）')
+    ap.add_argument('--state-path', type=str,
+                    default=str(Path(tempfile.gettempdir()) / 'xueqiu_state.json'),
+                    help='登录态缓存文件（默认位于系统临时目录）')
     ap.add_argument('--dump-all', type=str, default='',
                     help='全量缓存路径：爬取时同时把该用户所有原发言写到这里，用于后续离线多主题分析')
+    ap.add_argument('--max-pages', type=int, default=0,
+                    help='只爬最新的前 N 页就收工（0=全量）。时间线按时间倒序，适合只补最近几个月')
     ap.add_argument('--from-cache', type=str, default='',
                     help='跳过爬取，从已有全量缓存 JSON 过滤生成 markdown（需 --keywords 和 --output）')
     return ap.parse_args()
@@ -399,7 +414,13 @@ async def main():
         return
 
     progress_path = args.state_path + f'.progress.{args.user_id}'
-    raw_json = args.raw_json or f'/tmp/xueqiu_{args.user_id}_raw.json'
+    raw_json = args.raw_json or str(
+        Path(tempfile.gettempdir()) / f'xueqiu_{args.user_id}_raw.json'
+    )
+    # 登录态、进度和 JSON 输出可能使用自定义的多级目录。
+    for output_path in (args.state_path, progress_path, raw_json, args.dump_all):
+        if output_path:
+            Path(output_path).parent.mkdir(parents=True, exist_ok=True)
 
     print("=" * 60)
     print(f"雪球爬虫 | user_id={args.user_id} | keywords={keywords} | dump_all={args.dump_all}")
@@ -413,7 +434,7 @@ async def main():
             print("无法登录，退出")
             return
         browser, _, page = session
-        collected = await fetch_all_timeline(page, args.user_id, keywords, progress_path, args.dump_all)
+        collected = await fetch_all_timeline(page, args.user_id, keywords, progress_path, args.dump_all, args.max_pages)
         await browser.close()
 
     print(f"\n=== 最终: {len(collected)} 条命中 ===")
