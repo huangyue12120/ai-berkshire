@@ -630,8 +630,8 @@ def render_strict_verdict(results, report_name: str = "") -> dict:
             continue
         diff1 = _pct_diff(reported, fetched)
         diff2 = _pct_diff(reported, fetched2) if second_value_present else None
-        fact['diff1_pct'] = round(diff1 * 100, 2)
-        fact['diff2_pct'] = round(diff2 * 100, 2) if diff2 is not None else None
+        fact['diff1_pct'] = _percent(diff1)
+        fact['diff2_pct'] = _percent(diff2)
         pass1 = diff1 <= _TOLERANCE
         pass2 = diff2 is None or diff2 <= _TOLERANCE
         if pass1 and pass2:

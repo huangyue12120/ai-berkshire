@@ -319,7 +319,7 @@ class TestStrictMachineContract(unittest.TestCase):
         import tempfile
 
         with tempfile.NamedTemporaryFile('w', suffix='.md', delete=False, encoding='utf-8') as fh:
-            fh.write('| Metric | FY25 |\n|---|---|\n| Revenue | 100 |\n')
+            fh.write('| Metric | FY25 |\n|---|---|\n| Revenue | 0 |\n')
             path = fh.name
         try:
             proc = self._run('extract', '--report', path, '--seed', '7', '--json-only')
@@ -328,7 +328,7 @@ class TestStrictMachineContract(unittest.TestCase):
         self.assertEqual(proc.returncode, 0)
         document = __import__('json').loads(proc.stdout)
         self.assertEqual(document['command'], 'extract')
-        self.assertIsInstance(document['checked_facts'], list)
+        self.assertEqual([fact['reported_value'] for fact in document['checked_facts']], [0.0])
         self.assertNotIn('报告数据抽检清单', proc.stdout)
 
     def test_empty_results_are_error(self):
@@ -353,6 +353,24 @@ class TestStrictMachineContract(unittest.TestCase):
         document = __import__('json').loads(proc.stdout)
         self.assertEqual(document['verdict'], 'FAIL')
         self.assertEqual(document['issues'][0]['code'], 'SOURCE_MISMATCH')
+
+    def test_mismatching_zero_claim_has_a_json_null_deviation(self):
+        results = [{
+            'id': 1,
+            'label': 'Revenue',
+            'reported_value': 0,
+            'fetched_value': 1,
+            'fetched_source': 'source-a',
+            'fetched_value2': 0,
+            'fetched_source2': 'source-b',
+        }]
+        proc = self._run('verdict', '--results', json.dumps(results), '--strict', '--json-only')
+        self.assertEqual(proc.returncode, 1, proc.stderr)
+        document = json.loads(proc.stdout)
+        self.assertEqual(document['verdict'], 'FAIL')
+        self.assertEqual(document['issues'][0]['code'], 'SOURCE_MISMATCH')
+        self.assertIsNone(document['checked_facts'][0]['diff1_pct'])
+        self.assertEqual(document['checked_facts'][0]['diff2_pct'], 0.0)
 
     def test_results_file_is_accepted_by_machine_path(self):
         import tempfile
