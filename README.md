@@ -4,15 +4,15 @@
 
 # AI Berkshire - AI 时代的价值投资研究框架
 
-AI Berkshire 是由 [@xbtlin](https://github.com/xbtlin) 个人发起并维护的开源项目。
-
 > "Price is what you pay, value is what you get." — Warren Buffett
 >
 > 用 AI 重新定义投资研究的深度与效率。
 
 **AI Berkshire** 是一套可在 Claude Code、Codex 和 WorkBuddy 中使用的投资研究 Skill 合集，将巴菲特、芒格、段永平、李录四位价值投资大师的方法论系统化、结构化，通过 AI Agent 实现专业级投资研究。
 
-一个人 + AI Agent = 一个投研团队。
+**一个人 + AI Agent = 一个投研团队。**
+
+*由 [@xbtlin](https://github.com/xbtlin) 个人发起并维护。*
 
 > **Fork maintenance:** 此 fork 为精简维护版，`reports/` 报告归档不纳入当前 fork；完整报告仍可从上游仓库或 Git 历史获取。
 
